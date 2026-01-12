@@ -1,0 +1,192 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <title>Xadrez Teste</title>
+  <!-- CSS do tabuleiro -->
+  <link rel="stylesheet" href="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.css"
+    integrity="sha384-q94+BZtLrkL1/ohfjR8c6L+A6qzNH9R2hBLwyoAfu3i/WCvQjzL2RQJ3uNHDISdU" crossorigin="anonymous">
+  <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+  <link rel="stylesheet" href="../static/chess.css">
+</head>
+
+
+<body>
+  
+  <h1 style="text-align:center">Jogue contra a IA</h1><br>
+
+  <div id="board" style="width: 480px"></div>
+  <div>
+    <button style="text-align:center" id="startBtn" class="btn btn-outline-primary">Posicionar peças</button>
+    <button style="text-align:center" id="clearBtn" class="btn btn-outline-primary">Reiniciar</button>
+    <p id="status"></p>
+  </div>
+  
+  <nav class="navbar fixed-top">
+      <div class="container d-flex justify-content-center">
+        <ul class="nav nav-pills nav-fill gap-2 p-2 rounded-5" id="pillNav2" role="tablist" style="--bs-nav-link-color: var(--bs-white); --bs-nav-pills-link-active-color: var(--bs-primary); --bs-nav-pills-link-active-bg: var(--bs-white);">
+          
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active rounded-5" onclick="window.location.href='/'">Home</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-5" id="profile-tab2" data-bs-toggle="tab" type="button" role="tab" aria-selected="false">Sobre o site</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-5" onclick="window.location.href='/register'">Criar conta</button>
+          </li>
+
+          {% if current_user.is_authenticated %}
+            <li class="nav-item d-flex align-items-center text-white px-3 fst-italic"> 
+              Olá {{ current_user.username }}!
+            </li>
+            <li class="nav-item">
+              <button class="nav-link rounded-5" onclick="window.location.href='/logout'">Sair</button>
+            </li>
+          {% else %}
+            <li class="nav-item">
+              <button class="nav-link rounded-5" onclick="window.location.href='/login'">Entrar</button>
+            </li>
+          {% endif %}
+          
+        </ul>
+      </div>
+    </nav>
+
+  <!-- Bibliotecas JavaScript -->
+  <script src="https://code.jquery.com/jquery-3.5.1.min.js"
+          integrity="sha384-ZvpUoO/+PpLXR1lu4jmpXWu80pZlYUAfxl5NsBMWOEPSjUn/6Z/hRTt8+pR6L4N2"
+          crossorigin="anonymous"></script>
+  <script src="https://unpkg.com/@chrisoakman/chessboardjs@1.0.0/dist/chessboard-1.0.0.min.js"
+          integrity="sha384-8Vi8VHwn3vjQ9eUHUxex3JSN/NFqUg3QbPyX8kWyb93+8AC/pPWTzj+nHtbC5bxD"
+          crossorigin="anonymous"></script>
+  <script src="https://cdnjs.cloudflare.com/ajax/libs/chess.js/0.10.3/chess.min.js"></script>
+
+  <!-- Tabuleiro e posições das peças -->
+  <script>
+
+    // Inicializa o jogo e o tabuleiro
+    var game = new Chess();
+    var board2 = Chessboard('board', {
+      draggable: true,
+      dropOffBoard: 'trash',
+      sparePieces: true,
+      position: 'start',
+      pieceTheme: '../static/img/chesspieces/wikipedia/{piece}.png',
+      onDragStart: onDragStart,
+      onDrop: onDrop,
+      onSnapEnd: onSnapEnd
+    });
+
+    // Impede que o jogador mova peças pretas ou jogue após o fim do jogo
+    function onDragStart(source, piece, position, orientation) {
+      if (game.game_over()) return false;
+      if (piece.search(/^b/) !== -1) return false; // só joga com as brancas
+    }
+
+    // Lógica ao soltar uma peça
+    function onDrop(source, target) {
+      var move = game.move({
+        from: source,
+        to: target,
+        promotion: 'q' // promove sempre pra rainha
+      });
+
+      // Movimento ilegal → peça volta
+      if (move === null) return 'snapback';
+
+      // IA joga depois de um pequeno atraso
+      window.setTimeout(makeBestMove, 250);
+    }
+
+    // Atualiza posição visual do tabuleiro
+    function onSnapEnd() {
+      board2.position(game.fen());
+    }
+
+    // IA Moimentos
+    function evaluateBoard(board) {
+  const values = {
+    p: 1,
+    n: 3,
+    b: 3,
+    r: 5,
+    q: 9,
+    k: 0
+  };
+  let value = 0;
+  board.forEach(row => {
+    row.forEach(piece => {
+      if (piece) {
+        const v = values[piece.type];
+        value += piece.color === 'w' ? v : -v;
+      }
+    });
+  });
+  return value;
+}
+
+    function minimax(depth, game, isMaximizingPlayer) {
+  if (depth === 0) {
+    return -evaluateBoard(game.board());
+  }
+
+  const moves = game.moves();
+  if (isMaximizingPlayer) {
+    let maxEval = -Infinity;
+    for (let move of moves) {
+      game.move(move);
+      let eval = minimax(depth - 1, game, false);
+      game.undo();
+      maxEval = Math.max(maxEval, eval);
+    }
+    return maxEval;
+  } else {
+    let minEval = Infinity;
+    for (let move of moves) {
+      game.move(move);
+      let eval = minimax(depth - 1, game, true);
+      game.undo();
+      minEval = Math.min(minEval, eval);
+    }
+    return minEval;
+  }
+}
+
+    function makeBestMove() {
+  const possibleMoves = game.moves();
+  let bestMove = null;
+  let bestValue = -Infinity;
+
+  for (let move of possibleMoves) {
+    game.move(move);
+    const boardValue = minimax(2, game, false); // profundidade 2 = médio
+    game.undo();
+
+    if (boardValue > bestValue) {
+      bestValue = boardValue;
+      bestMove = move;
+    }
+  }
+
+  if (bestMove !== null) {
+    game.move(bestMove);
+    board2.position(game.fen());
+  }
+}
+
+    // Botões
+    $('#startBtn').on('click', function() {
+      game.reset();
+      board2.start();
+    });
+
+    $('#clearBtn').on('click', function() {
+      game.reset();
+      board2.clear();
+    });
+
+  </script>
+
+</body>
+</html>

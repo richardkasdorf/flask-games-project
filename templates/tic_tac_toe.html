@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+    <meta charset="UTF-8">
+    <title>Jogo da Velha</title>
+    <link href="https://cdn.jsdelivr.net/npm/bootstrap@5.3.8/dist/css/bootstrap.min.css" rel="stylesheet" integrity="sha384-sRIl4kxILFvY47J16cr9ZwB07vP4J8+LH7qKQnuqkuIAvNWLzeN8tE5YBujZqJLB" crossorigin="anonymous">
+    <link rel="stylesheet" href="../static/tic_tac_toe.css">
+</head>
+
+<body>
+
+    <nav class="navbar fixed-top">
+      <div class="container d-flex justify-content-center">
+        <ul class="nav nav-pills nav-fill gap-2 p-2 rounded-5" id="pillNav2" role="tablist" style="--bs-nav-link-color: var(--bs-white); --bs-nav-pills-link-active-color: var(--bs-primary); --bs-nav-pills-link-active-bg: var(--bs-white);">
+          
+          <li class="nav-item" role="presentation">
+            <button class="nav-link active rounded-5" onclick="window.location.href='/'">Home</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-5" id="profile-tab2" data-bs-toggle="tab" type="button" role="tab" aria-selected="false">Sobre o site</button>
+          </li>
+          <li class="nav-item" role="presentation">
+            <button class="nav-link rounded-5" onclick="window.location.href='/register'">Criar conta</button>
+          </li>
+
+          {% if current_user.is_authenticated %}
+            <li class="nav-item d-flex align-items-center text-white px-3 fst-italic"> 
+              Olá {{ current_user.username }}!
+            </li>
+            <li class="nav-item">
+              <button class="nav-link rounded-5" onclick="window.location.href='/logout'">Sair</button>
+            </li>
+          {% else %}
+            <li class="nav-item">
+              <button class="nav-link rounded-5" onclick="window.location.href='/login'">Entrar</button>
+            </li>
+          {% endif %}
+          
+        </ul>
+      </div>
+    </nav>
+
+    <h1>Jogo da Velha</h1>
+    <p>Escolha a dificuldade:</p>
+
+    <select class="form-select w-auto" id="difficulty" onchange="resetBoard()">
+        <option value="easy">Fácil</option>
+        <option value="difficult" selected>Difícil</option>
+    </select>
+    <p id="status">Vez do jogador: X (Você)</p>
+
+    <div class="board" id="board">
+        <div class="cell" onclick="playMove(this, 0)"></div>
+        <div class="cell" onclick="playMove(this, 1)"></div>
+        <div class="cell" onclick="playMove(this, 2)"></div>
+        <div class="cell" onclick="playMove(this, 3)"></div>
+        <div class="cell" onclick="playMove(this, 4)"></div>
+        <div class="cell" onclick="playMove(this, 5)"></div>
+        <div class="cell" onclick="playMove(this, 6)"></div>
+        <div class="cell" onclick="playMove(this, 7)"></div>
+        <div class="cell" onclick="playMove(this, 8)"></div>
+    </div>
+
+    <button class="btn btn-outline-warning" onclick="resetBoard()">Reiniciar Jogo</button>
+
+    <script>
+        let currentPlayer = 'X';
+        let gameOver = false;
+
+        function playMove(cell, index) {
+            if (cell.innerText === '' && !gameOver) {
+                cell.innerText = 'X'; // Humano joga
+                console.log(`Jogador jogou X na posição ${index}`);  // Log
+                if (checkWin('X')) {
+                    document.getElementById('status').innerText = 'Você venceu!';
+                    gameOver = true;
+                    document.getElementById('board').classList.add('game-over');
+                    return;
+                }
+                if (checkDraw()) {
+                    document.getElementById('status').innerText = 'Empate!';
+                    gameOver = true;
+                    document.getElementById('board').classList.add('game-over');
+                    return;
+                }
+                // Envia tabuleiro para IA
+                const board = Array.from(document.getElementsByClassName('cell')).map(cell => cell.innerText);
+                const difficulty = document.getElementById('difficulty').value;
+                
+                fetch('/tic_tac_toe/move', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ board: board, difficulty: difficulty })
+                })
+                .then(response => response.json())
+                .then(data => {
+                    console.log(`Resposta da IA: ${JSON.stringify(data)}`);  // Log
+                    if (!gameOver && data.move !== -1) {
+                        document.getElementsByClassName('cell')[data.move].innerText = 'O'; // IA joga
+                        if (checkWin('O')) {
+                            document.getElementById('status').innerText = 'IA venceu!';
+                            gameOver = true;
+                            document.getElementById('board').classList.add('game-over');
+                        } else if (checkDraw()) {
+                            document.getElementById('status').innerText = 'Empate!';
+                            gameOver = true;
+                            document.getElementById('board').classList.add('game-over');
+                        } else {
+                            document.getElementById('status').innerText = 'Vez do jogador: X (Você)';
+                        }
+                    }
+                })
+                .catch(error => console.error('Erro na requisição:', error));  // Log de erro
+            }
+        }
+
+        function checkWin(player) {
+            const cells = document.getElementsByClassName('cell');
+            const winConditions = [
+                [0, 1, 2], [3, 4, 5], [6, 7, 8], // Linhas
+                [0, 3, 6], [1, 4, 7], [2, 5, 8], // Colunas
+                [0, 4, 8], [2, 4, 6] // Diagonais
+            ];
+            for (let condition of winConditions) {
+                if (
+                    cells[condition[0]].innerText === player &&
+                    cells[condition[1]].innerText === player &&
+                    cells[condition[2]].innerText === player
+                ) {
+                    console.log(`Vitória de ${player} em ${condition}`);  // Log
+                    return true;
+                }
+            }
+            return false;
+        }
+
+        function checkDraw() {
+            const cells = document.getElementsByClassName('cell');
+            const draw = Array.from(cells).every(cell => cell.innerText !== '') && !checkWin('X') && !checkWin('O');
+            if (draw) console.log("Empate detectado no frontend");  // Log
+        }
+
+        function resetBoard() {
+            const cells = document.getElementsByClassName('cell');
+            for (let cell of cells) {
+                cell.innerText = '';
+            }
+            currentPlayer = 'X';
+            gameOver = false;
+            document.getElementById('board').classList.remove('game-over');
+            document.getElementById('status').innerText = 'Vez do jogador: X (Você)';
+        }
+    </script>
+</body>
+</html>

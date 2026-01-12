@@ -1,0 +1,45 @@
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background-color: #18436d;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+
+h1 {
+    color: #fbfdff;
+    font-size: 2.5em;
+    margin-bottom: 20px;
+}
+
+p {
+    color: #fbfdff;
+    font-size: 1.5em;
+    margin-bottom: 20px;
+}
+
+select, button, .btn-login {
+    width: 200px;         
+    height: 50px;
+    margin: 10px;
+}
+
+
+.form-label, .form-check-label {
+    color: #fbfdff;
+    font-family: 'Segoe UI', Arial, sans-serif;
+}
+
+.form-text {
+    color: #fbfdff;
+    font-family: 'Segoe UI', Arial, sans-serif;
+    font-style: italic;
+}
+
+
+
+

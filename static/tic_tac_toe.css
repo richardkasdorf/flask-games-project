@@ -1,0 +1,84 @@
+body {
+    font-family: 'Segoe UI', Arial, sans-serif;
+    background-color: #18436d;
+    margin: 0;
+    padding: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    min-height: 100vh;
+}
+
+h1 {
+    color: #fbfdff;
+    font-size: 2.5em;
+    margin-bottom: 10px;
+}
+
+p {
+    color: #fbfdff;
+    font-size: 1.5em;
+    margin-bottom: 20px;
+}
+
+#difficulty {
+    padding: 10px 40px;
+    border: none;
+    background-color: #3498db;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.board {
+    display: grid;
+    grid-template-columns: repeat(3, 120px);
+    grid-gap: 8px;
+    width: 376px;
+    margin: 20px auto;
+}
+
+.cell {
+    width: 120px;
+    height: 120px;
+    background-color: #ffffff;
+    border: 3px solid #2c3e50;
+    border-radius: 8px;
+    font-size: 60px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+.cell:hover {
+    background-color: #81adda;
+}
+
+.game-over .cell {
+    cursor: not-allowed;
+    background-color: #dfe6e9;
+}
+
+button {
+    display: flex;
+    flex-direction: column;
+    align-items: center; 
+    justify-content: center;
+    width: 200px;         
+    height: 50px;
+    padding: 10px 30px;
+    margin: 10px;
+    font-size: 1em;
+    border: none;
+    border-radius: 8px;
+    background-color: #3498db;
+    color: #ffffff;
+    cursor: pointer;
+    transition: background-color 0.3s ease;
+}
+
+
+
